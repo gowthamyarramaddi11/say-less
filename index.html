@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Say Less — by Gowtham Yarramaddi</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F5F2EC;
+      --ink: #1A1814;
+      --muted: #8A8680;
+      --accent: #C8501A;
+      --card: #FDFAF4;
+      --border: #DDD9D0;
+      --verbose-col: #E8E2D8;
+      --edited-col: #D4EAD4;
+      --enough-col: #F5ECD4;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 3rem 4rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .wordmark {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.8rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .wordmark span {
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    .tagline {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      max-width: 340px;
+      line-height: 1.6;
+    }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 3rem 2rem 6rem;
+    }
+
+    /* ── API KEY NOTICE ── */
+    .api-notice {
+      background: var(--ink);
+      color: var(--bg);
+      padding: 1rem 1.4rem;
+      font-size: 0.75rem;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .api-notice input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--muted);
+      color: var(--bg);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.4rem;
+      flex: 1;
+      min-width: 240px;
+      outline: none;
+    }
+
+    .api-notice input::placeholder { color: var(--muted); }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 1.5px dashed var(--border);
+      padding: 3.5rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      margin-bottom: 2.5rem;
+      background: var(--card);
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: #FDF6EE;
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 2.4rem;
+      margin-bottom: 0.8rem;
+      display: block;
+      opacity: 0.4;
+    }
+
+    .upload-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .upload-label strong {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ── PREVIEW ── */
+    .preview-wrap {
+      display: none;
+      margin-bottom: 2.5rem;
+      position: relative;
+    }
+
+    .preview-wrap.visible { display: block; }
+
+    .preview-img {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      display: block;
+      border: 1px solid var(--border);
+    }
+
+    .preview-meta {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── ANALYZE BTN ── */
+    .analyze-btn {
+      display: block;
+      width: 100%;
+      padding: 1rem;
+      background: var(--ink);
+      color: var(--bg);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 3rem;
+    }
+
+    .analyze-btn:hover { background: var(--accent); }
+    .analyze-btn:disabled { background: var(--muted); cursor: not-allowed; }
+
+    /* ── RESULTS ── */
+    .results {
+      display: none;
+      gap: 1.5px;
+      flex-direction: column;
+    }
+
+    .results.visible { display: flex; }
+
+    .caption-row {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      animation: slideIn 0.4s ease both;
+    }
+
+    .caption-row:nth-child(2) { animation-delay: 0.12s; }
+    .caption-row:nth-child(3) { animation-delay: 0.24s; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .row-label {
+      padding: 1.4rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--border);
+    }
+
+    .row-label-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .row-label-desc {
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-top: 0.4rem;
+      line-height: 1.5;
+    }
+
+    .row-label-count {
+      font-size: 0.62rem;
+      color: var(--muted);
+      margin-top: 1rem;
+    }
+
+    .verbose .row-label { background: var(--verbose-col); }
+    .edited .row-label { background: var(--edited-col); }
+    .enough .row-label { background: var(--enough-col); }
+
+    .row-text {
+      padding: 1.4rem 1.6rem;
+      font-size: 0.9rem;
+      line-height: 1.75;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+    }
+
+    .row-text.loading {
+      color: var(--muted);
+      font-style: italic;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── WORD COUNT BAR ── */
+    .wc-bar-wrap {
+      height: 3px;
+      background: var(--border);
+      margin-top: 0.5rem;
+    }
+
+    .wc-bar {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.6s ease;
+    }
+
+    /* ── REFLECTION ── */
+    .reflection {
+      display: none;
+      margin-top: 2.5rem;
+      padding: 1.6rem;
+      border-left: 3px solid var(--accent);
+      background: var(--card);
+      font-size: 0.8rem;
+      line-height: 1.8;
+      color: var(--muted);
+      animation: slideIn 0.4s ease 0.36s both;
+    }
+
+    .reflection.visible { display: block; }
+
+    .reflection strong {
+      color: var(--ink);
+      font-weight: 500;
+      display: block;
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+    }
+
+    /* ── RESET ── */
+    .reset-btn {
+      display: none;
+      margin-top: 2rem;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.6rem 1.2rem;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .reset-btn:hover { color: var(--ink); border-color: var(--ink); }
+    .reset-btn.visible { display: inline-block; }
+
+    /* ── FOOTER ── */
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0.8rem 4rem;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    .gemini-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .gemini-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── ERROR ── */
+    .error-msg {
+      display: none;
+      color: var(--accent);
+      font-size: 0.75rem;
+      padding: 1rem;
+      border: 1px solid var(--accent);
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    .error-msg.visible { display: block; }
+
+    @media (max-width: 600px) {
+      header { padding: 2rem 1.5rem 1.5rem; }
+      main { padding: 2rem 1rem 5rem; }
+      .caption-row { grid-template-columns: 1fr; }
+      .row-label { border-right: none; border-bottom: 1px solid var(--border); }
+      footer { padding: 0.8rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">Say <span>Less.</span></div>
+  <p class="tagline">An experiment in AI restraint — three captions, three levels of editing, one image.</p>
+</header>
+
+<main>
+
+  <div class="api-notice">
+    <span>Gemini API key required →</span>
+    <input type="password" id="apiKey" placeholder="Paste your key here (stays local, never sent anywhere else)" />
+  </div>
+
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept="image/*" />
+    <span class="upload-icon">⬡</span>
+    <p class="upload-label"><strong>Drop an image</strong> or click to browse</p>
+    <p class="upload-label" style="margin-top:0.4rem; font-size:0.65rem;">jpg, png, webp — any subject</p>
+  </div>
+
+  <div class="preview-wrap" id="previewWrap">
+    <img class="preview-img" id="previewImg" alt="Preview" />
+    <p class="preview-meta" id="previewMeta"></p>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <button class="analyze-btn" id="analyzeBtn" disabled>
+    ↳ Generate Captions
+  </button>
+
+  <div class="results" id="results">
+
+    <div class="caption-row verbose">
+      <div class="row-label">
+        <div>
+          <div class="row-label-name">Verbose</div>
+          <div class="row-label-desc">What the model<br>wants to say</div>
+        </div>
+        <div class="row-label-count" id="count-verbose">— words</div>
+      </div>
+      <div class="row-text loading" id="text-verbose">generating…</div>
+    </div>
+
+    <div class="caption-row edited">
+      <div class="row-label">
+        <div>
+          <div class="row-label-name">Edited</div>
+          <div class="row-label-desc">Tightened,<br>purposeful</div>
+        </div>
+        <div class="row-label-count" id="count-edited">— words</div>
+      </div>
+      <div class="row-text loading" id="text-edited">generating…</div>
+    </div>
+
+    <div class="caption-row enough">
+      <div class="row-label">
+        <div>
+          <div class="row-label-name">Just Enough</div>
+          <div class="row-label-desc">The minimum<br>that still sees</div>
+        </div>
+        <div class="row-label-count" id="count-enough">— words</div>
+      </div>
+      <div class="row-text loading" id="text-enough">generating…</div>
+    </div>
+
+  </div>
+
+  <div class="reflection" id="reflection">
+    <strong>Why this matters</strong>
+    <span id="reflectionText"></span>
+  </div>
+
+  <button class="reset-btn" id="resetBtn">↺ Try another image</button>
+
+</main>
+
+<footer>
+  <span>Built by Gowtham Yarramaddi</span>
+  <div class="gemini-badge">
+    <div class="gemini-dot"></div>
+    <span>Powered by Gemini 2.0 Flash</span>
+  </div>
+</footer>
+
+<script>
+  const fileInput = document.getElementById('fileInput');
+  const uploadZone = document.getElementById('uploadZone');
+  const previewWrap = document.getElementById('previewWrap');
+  const previewImg = document.getElementById('previewImg');
+  const previewMeta = document.getElementById('previewMeta');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const results = document.getElementById('results');
+  const reflection = document.getElementById('reflection');
+  const resetBtn = document.getElementById('resetBtn');
+  const errorMsg = document.getElementById('errorMsg');
+  const apiKeyInput = document.getElementById('apiKey');
+
+  let currentBase64 = null;
+  let currentMime = null;
+
+  // Drag and drop
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) handleFile(file);
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+
+  function handleFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      currentMime = file.type;
+      currentBase64 = dataUrl.split(',')[1];
+      previewImg.src = dataUrl;
+      previewMeta.textContent = `${file.name} · ${(file.size / 1024).toFixed(0)}kb`;
+      previewWrap.classList.add('visible');
+      uploadZone.style.display = 'none';
+      analyzeBtn.disabled = false;
+      results.classList.remove('visible');
+      reflection.classList.remove('visible');
+      resetBtn.classList.remove('visible');
+      errorMsg.classList.remove('visible');
+      setLoading();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function setLoading() {
+    ['verbose', 'edited', 'enough'].forEach(id => {
+      const el = document.getElementById('text-' + id);
+      el.textContent = 'generating…';
+      el.classList.add('loading');
+      document.getElementById('count-' + id).textContent = '— words';
+    });
+  }
+
+  function wordCount(text) {
+    return text.trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  function setText(id, text) {
+    const el = document.getElementById('text-' + id);
+    el.textContent = text;
+    el.classList.remove('loading');
+    const wc = wordCount(text);
+    document.getElementById('count-' + id).textContent = wc + ' word' + (wc !== 1 ? 's' : '');
+  }
+
+  analyzeBtn.addEventListener('click', async () => {
+    const apiKey = apiKeyInput.value.trim();
+    if (!apiKey) {
+      showError('Please enter your Gemini API key above.');
+      return;
+    }
+    if (!currentBase64) return;
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = '↳ Thinking…';
+    results.classList.add('visible');
+    reflection.classList.remove('visible');
+    resetBtn.classList.remove('visible');
+    errorMsg.classList.remove('visible');
+    setLoading();
+
+    const prompts = {
+      verbose: `You are an AI that over-describes images in exhaustive detail. Describe every visible element, object, color, texture, lighting condition, and implied context. Do not edit yourself. Be thorough and comprehensive. Write 3-5 sentences minimum.`,
+      edited: `You are a skilled editor writing image captions. Write one clear, purposeful sentence that captures the most important truth about this image. Remove anything unnecessary. No fluff.`,
+      enough: `Write the absolute minimum caption for this image — the fewest words possible that still make a thoughtful person feel they have seen it. 5-10 words maximum. No more.`
+    };
+
+    const reflectionPrompt = `In 1-2 sentences, explain what is lost and what is gained as a caption goes from exhaustive to minimal. Be specific to this image. Write about the tradeoff between description and meaning.`;
+
+    try {
+      const [verboseRes, editedRes, enoughRes, reflectionRes] = await Promise.all(
+        [
+          { key: 'verbose', system: prompts.verbose },
+          { key: 'edited', system: prompts.edited },
+          { key: 'enough', system: prompts.enough },
+          { key: 'reflection', system: reflectionPrompt }
+        ].map(({ key, system }) =>
+          fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: system },
+                  { inline_data: { mime_type: currentMime, data: currentBase64 } }
+                ]
+              }],
+              generationConfig: { temperature: 0.7, maxOutputTokens: 300 }
+            })
+          }).then(r => r.json()).then(d => ({
+            key,
+            text: d?.candidates?.[0]?.content?.parts?.[0]?.text || '[no response]'
+          }))
+        )
+      );
+
+      setText('verbose', verboseRes.text.trim());
+      setText('edited', editedRes.text.trim());
+      setText('enough', enoughRes.text.trim());
+
+      document.getElementById('reflectionText').textContent = reflectionRes.text.trim();
+      reflection.classList.add('visible');
+      resetBtn.classList.add('visible');
+
+    } catch (err) {
+      showError('Something went wrong calling the Gemini API. Check your key and try again.\n' + err.message);
+    }
+
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = '↳ Generate Captions';
+  });
+
+  resetBtn.addEventListener('click', () => {
+    currentBase64 = null;
+    currentMime = null;
+    previewWrap.classList.remove('visible');
+    uploadZone.style.display = '';
+    fileInput.value = '';
+    analyzeBtn.disabled = true;
+    results.classList.remove('visible');
+    reflection.classList.remove('visible');
+    resetBtn.classList.remove('visible');
+    errorMsg.classList.remove('visible');
+  });
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('visible');
+  }
+</script>
+</body>
+</html>
